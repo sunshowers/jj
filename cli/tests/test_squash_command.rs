@@ -1337,14 +1337,18 @@ fn test_squash_description() -> TestResult {
     work_dir.write_file("file2", "b\n");
     work_dir.run_jj(["util", "snapshot"]).success();
     let setup_opid1 = work_dir.current_operation_id();
-    work_dir.run_jj(["squash"]).success();
+    work_dir
+        .run_jj(["squash", "--config=ui.editor=42"])
+        .success();
     insta::assert_snapshot!(get_description(&work_dir, "@-"), @"");
 
     // If the destination's description is empty and the source's description is
     // non-empty, the resulting description is from the source
     work_dir.run_jj(["op", "restore", &setup_opid1]).success();
     work_dir.run_jj(["describe", "-m", "source"]).success();
-    work_dir.run_jj(["squash"]).success();
+    work_dir
+        .run_jj(["squash", "--config=ui.editor=42"])
+        .success();
     insta::assert_snapshot!(get_description(&work_dir, "@-"), @"
     source
     [EOF]
@@ -1357,7 +1361,9 @@ fn test_squash_description() -> TestResult {
         .run_jj(["describe", "@-", "-m", "destination"])
         .success();
     let setup_opid2 = work_dir.current_operation_id();
-    work_dir.run_jj(["squash"]).success();
+    work_dir
+        .run_jj(["squash", "--config=ui.editor=42"])
+        .success();
     insta::assert_snapshot!(get_description(&work_dir, "@-"), @"
     destination
     [EOF]
@@ -1365,7 +1371,9 @@ fn test_squash_description() -> TestResult {
 
     // An explicit description on the command-line overrides this
     work_dir.run_jj(["op", "restore", &setup_opid2]).success();
-    work_dir.run_jj(["squash", "-m", "custom"]).success();
+    work_dir
+        .run_jj(["squash", "-m", "custom", "--config=ui.editor=42"])
+        .success();
     insta::assert_snapshot!(get_description(&work_dir, "@-"), @"
     custom
     [EOF]
@@ -1407,7 +1415,9 @@ fn test_squash_description() -> TestResult {
     // An explicit description on the command-line overrides prevents launching an
     // editor
     work_dir.run_jj(["op", "restore", &setup_opid3]).success();
-    work_dir.run_jj(["squash", "-m", "custom"]).success();
+    work_dir
+        .run_jj(["squash", "-m", "custom", "--config=ui.editor=42"])
+        .success();
     insta::assert_snapshot!(get_description(&work_dir, "@-"), @"
     custom
     [EOF]
@@ -1435,7 +1445,9 @@ fn test_squash_description() -> TestResult {
     // If the source's *content* doesn't become empty, then the source remains and
     // both descriptions are unchanged
     work_dir.run_jj(["op", "restore", &setup_opid3]).success();
-    work_dir.run_jj(["squash", "file1"]).success();
+    work_dir
+        .run_jj(["squash", "file1", "--config=ui.editor=42"])
+        .success();
     insta::assert_snapshot!(get_description(&work_dir, "@-"), @"
     destination
     [EOF]
@@ -1714,6 +1726,8 @@ fn test_squash_empty() {
 #[test]
 fn test_squash_use_destination_message() {
     let test_env = TestEnvironment::default();
+    // Ensure the editor is not loaded when `-u` is passed.
+    test_env.add_config("ui.editor = 42");
     test_env.run_jj_in(".", ["git", "init", "repo"]).success();
     let work_dir = test_env.work_dir("repo");
 

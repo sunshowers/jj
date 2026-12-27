@@ -342,7 +342,6 @@ pub(crate) async fn cmd_squash(
     let diff_selector =
         tx.base_workspace_helper()
             .diff_selector(ui, args.tool.as_deref(), args.interactive)?;
-    let text_editor = tx.base_workspace_helper().text_editor()?;
     let squashed_description = SquashedDescription::from_args(args);
 
     let source_commits =
@@ -365,13 +364,11 @@ pub(crate) async fn cmd_squash(
     .await?
     {
         let mut commit_builder = squashed.commit_builder.detach();
+        let abandoned_commits = squashed.abandoned_commits;
         let single_description = match squashed_description {
             SquashedDescription::Exact(description) => Some(description),
             SquashedDescription::UseDestination => Some(destination.description().to_owned()),
-            SquashedDescription::Combine => {
-                let abandoned_commits = &squashed.abandoned_commits;
-                try_combine_messages(abandoned_commits, &destination)
-            }
+            SquashedDescription::Combine => try_combine_messages(&abandoned_commits, &destination),
         };
         let description = if let Some(description) = single_description {
             if description.is_empty() && !args.editor {
@@ -380,6 +377,7 @@ pub(crate) async fn cmd_squash(
                 commit_builder.set_description(&description);
                 let description_with_trailers = add_trailers(ui, &tx, &commit_builder).await?;
                 if args.editor {
+                    let text_editor = tx.base_workspace_helper().text_editor()?;
                     commit_builder.set_description(&description_with_trailers);
                     let temp_commit = commit_builder.write_hidden().await?;
                     let intro = "";
@@ -391,11 +389,11 @@ pub(crate) async fn cmd_squash(
             }
         } else {
             // edit combined
-            let abandoned_commits = &squashed.abandoned_commits;
+            let text_editor = tx.base_workspace_helper().text_editor()?;
             let combined = combine_messages_for_editing(
                 ui,
                 &tx,
-                abandoned_commits,
+                &abandoned_commits,
                 (!insert_destination_commit).then_some(&destination),
                 &commit_builder,
             )

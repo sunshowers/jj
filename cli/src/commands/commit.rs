@@ -98,7 +98,6 @@ pub(crate) async fn cmd_commit(
         workspace_command.get_advanceable_bookmarks(ui, commit.parent_ids())?;
     let diff_selector =
         workspace_command.diff_selector(ui, args.tool.as_deref(), args.interactive)?;
-    let text_editor = workspace_command.text_editor()?;
     let mut tx = workspace_command.start_transaction();
     let base_tree = commit.parent_tree(tx.repo().index()).await?;
     let format_instructions = || {
@@ -152,6 +151,7 @@ new working-copy commit.
         description
     };
     let description = if use_editor {
+        let text_editor = tx.base_workspace_helper().text_editor()?;
         commit_builder.set_description(description);
         let temp_commit = commit_builder.write_hidden().await?;
         let intro = "";

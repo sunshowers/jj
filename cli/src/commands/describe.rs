@@ -112,7 +112,6 @@ pub(crate) async fn cmd_describe(
         writeln!(ui.status(), "No revisions to describe.")?;
         return Ok(());
     }
-    let text_editor = workspace_command.text_editor()?;
 
     let mut tx = workspace_command.start_transaction();
     let tx_description = match commits.as_slice() {
@@ -163,6 +162,7 @@ pub(crate) async fn cmd_describe(
     }
 
     if use_editor {
+        let text_editor = tx.base_workspace_helper().text_editor()?;
         let temp_commits: Vec<_> = try_join_all(
             iter::zip(&commits, &commit_builders)
                 // Edit descriptions in topological order

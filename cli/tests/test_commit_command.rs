@@ -23,6 +23,8 @@ use crate::common::TestWorkDir;
 #[test]
 fn test_commit_with_description_from_cli() {
     let test_env = TestEnvironment::default();
+    // Ensure the editor is not loaded when `-m` is passed.
+    test_env.add_config("ui.editor = 42");
     test_env.run_jj_in(".", ["git", "init", "repo"]).success();
     let work_dir = test_env.work_dir("repo");
 

@@ -682,6 +682,8 @@ fn test_describe_with_draft_template() {
 #[test]
 fn test_multiple_message_args() {
     let test_env = TestEnvironment::default();
+    // Ensure the editor is not loaded when `-m` is passed.
+    test_env.add_config("ui.editor = 42");
     test_env.run_jj_in(".", ["git", "init", "repo"]).success();
     let work_dir = test_env.work_dir("repo");
 
@@ -781,6 +783,8 @@ fn test_describe_description_file_removed() {
 #[test]
 fn test_describe_stdin_description() {
     let test_env = TestEnvironment::default();
+    // Ensure the editor is not loaded when `--stdin` is passed.
+    test_env.add_config("ui.editor = 42");
     test_env.run_jj_in(".", ["git", "init", "repo"]).success();
     let work_dir = test_env.work_dir("repo");
     let output = work_dir.run_jj_with(|cmd| {
